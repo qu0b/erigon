@@ -306,7 +306,7 @@ func (evm *EVM) call(caller accounts.Address, addr accounts.Address, input []byt
 	if repeat {
 		code = memo.code
 	} else if p, isPrecompile = evm.precompile(addr); !isPrecompile {
-		code, err = evm.intraBlockState.ResolveCode(addr, evm.chainRules.IsPrague)
+		code, err = evm.intraBlockState.ResolveCode(addr, evm.chainRules)
 		if err != nil {
 			gasTracing = false
 			return nil, mdgas.MdGas{}, mdgas.MdGasUsage{}, fmt.Errorf("%w: %w", ErrTransactionStateFailed, err)
@@ -391,6 +391,9 @@ func (evm *EVM) call(caller accounts.Address, addr accounts.Address, input []byt
 		contract := Contract{caller: caller, addr: addr, value: value, Code: code.Bytes, CodeHash: code.Hash}
 		ret, gasRemaining, gasUsed, err = evm.Run(contract, gasRemaining, input, false)
 	}
+	if err == nil && depth == 0 {
+		err = evm.commitPendingDelegations()
+	}
 	// When an error was returned by the EVM or when setting the creation code
 	// above we revert to the snapshot and consume any gas remaining. Additionally
 	// when we're in Homestead this also counts for code storage gas errors.
@@ -427,7 +430,7 @@ func (evm *EVM) CallCode(caller accounts.Address, addr accounts.Address, input [
 	p, isPrecompile := evm.precompile(addr)
 	var code accounts.Code
 	if !isPrecompile {
-		code, err = evm.intraBlockState.ResolveCode(addr, evm.chainRules.IsPrague)
+		code, err = evm.intraBlockState.ResolveCode(addr, evm.chainRules)
 		if err != nil {
 			gasTracing = false
 			return nil, mdgas.MdGas{}, mdgas.MdGasUsage{}, fmt.Errorf("%w: %w", ErrTransactionStateFailed, err)
@@ -495,7 +498,7 @@ func (evm *EVM) DelegateCall(caller accounts.Address, callerAddress accounts.Add
 	p, isPrecompile := evm.precompile(addr)
 	var code accounts.Code
 	if !isPrecompile {
-		code, err = evm.intraBlockState.ResolveCode(addr, evm.chainRules.IsPrague)
+		code, err = evm.intraBlockState.ResolveCode(addr, evm.chainRules)
 		if err != nil {
 			gasTracing = false
 			return nil, mdgas.MdGas{}, mdgas.MdGasUsage{}, fmt.Errorf("%w: %w", ErrTransactionStateFailed, err)
@@ -553,7 +556,7 @@ func (evm *EVM) StaticCall(caller accounts.Address, addr accounts.Address, input
 	p, isPrecompile := evm.precompile(addr)
 	var code accounts.Code
 	if !isPrecompile {
-		code, err = evm.intraBlockState.ResolveCode(addr, evm.chainRules.IsPrague)
+		code, err = evm.intraBlockState.ResolveCode(addr, evm.chainRules)
 		if err != nil {
 			gasTracing = false
 			return nil, mdgas.MdGas{}, mdgas.MdGasUsage{}, fmt.Errorf("%w: %w", ErrTransactionStateFailed, err)
@@ -794,22 +797,6 @@ func (evm *EVM) createWithPreparation(caller accounts.Address, codeAndHash *code
 
 	ret, gasRemaining, gasUsed, err = evm.Run(contract, gasRemaining, nil, false)
 
-	// If initcode leaves adopted code installed, report it as the deployed code.
-	// The discarded initcode output needs neither validation nor a code-deposit charge.
-	if err == nil && evm.chainRules.IsBogota {
-		hash, readErr := evm.intraBlockState.GetCodeHash(address)
-		if readErr == nil && !hash.IsEmpty() {
-			var deployed []byte
-			deployed, readErr = evm.intraBlockState.GetCode(address)
-			if readErr == nil {
-				return slices.Clone(deployed), address, gasRemaining, gasUsed, nil
-			}
-		}
-		if readErr != nil {
-			err = fmt.Errorf("%w: %w", ErrTransactionStateFailed, readErr)
-		}
-	}
-
 	// EIP-170: Contract code size limit
 	if err == nil {
 		err = CheckMaxCodeSize(len(ret), evm.chainRules)
@@ -868,6 +855,9 @@ func (evm *EVM) createWithPreparation(caller accounts.Address, codeAndHash *code
 		}
 	}
 
+	if err == nil && depth == 0 {
+		err = evm.commitPendingDelegations()
+	}
 	// When an error was returned by the EVM or when setting the creation code
 	// above, we revert to the snapshot and consume any gas remaining. Additionally,
 	// when we're in Homestead, this also counts for code storage gas errors.
@@ -876,6 +866,16 @@ func (evm *EVM) createWithPreparation(caller accounts.Address, codeAndHash *code
 	}
 
 	return ret, address, gasRemaining, gasUsed, err
+}
+
+// An ordinary transaction and each EIP-8141 frame have their own top-level call or creation.
+func (evm *EVM) commitPendingDelegations() error {
+	if evm.chainRules.IsBogota {
+		if err := evm.intraBlockState.CommitPendingDelegations(); err != nil {
+			return fmt.Errorf("%w: %w", ErrTransactionStateFailed, err)
+		}
+	}
+	return nil
 }
 
 // Create creates a new contract using code as deployment code.

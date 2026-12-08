@@ -82,7 +82,7 @@ func HandleRuntimeCall(evm *vm.EVM, destination accounts.Address, value uint256.
 		return gasRemaining, gasUsed, nil
 	}
 
-	delegatedTo, delegated, err := ts.GetDelegatedDesignation(destination)
+	delegatedTo, delegated, err := ts.GetDelegatedDesignation(destination, rules.IsBogota)
 	if err != nil {
 		return gasRemaining, gasUsed, fmt.Errorf("%w: %w", vm.ErrTransactionStateFailed, err)
 	}
