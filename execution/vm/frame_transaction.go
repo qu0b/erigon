@@ -246,7 +246,7 @@ func (evm *EVM) ExecuteTransactionFrame() (ret []byte, executionLeft uint64, err
 			}
 			return nil, gas.Execution, err
 		}
-		delegated, ok, err := evm.intraBlockState.GetDelegatedDesignation(target)
+		delegated, ok, err := evm.intraBlockState.GetDelegatedDesignation(target, true)
 		if err != nil {
 			return nil, gas.Execution, fmt.Errorf("%w: %w", ErrTransactionStateFailed, err)
 		}
