@@ -202,7 +202,10 @@ func (s *Merge) Finalize(config *chain.Config, header *types.Header, state *stat
 		if config.IsAmsterdam(header.Time) {
 			reqCap = 5
 		}
-		rs = make(types.FlatRequests, 0, reqCap) // deposit, withdrawal, consolidation, plus builder_deposit, builder_exit if Amsterdam is active
+		if config.IsBogota(header.Time) {
+			reqCap = 7
+		}
+		rs = make(types.FlatRequests, 0, reqCap) // deposit, withdrawal, consolidation, builder_deposit/exit (Amsterdam), pq_validator/builder_registration (Bogota)
 
 		// Try to reuse buffer, fall back to allocation if concurrent access
 		var allLogs types.Logs
@@ -266,6 +269,25 @@ func (s *Merge) Finalize(config *chain.Config, header *types.Header, state *stat
 			}
 			if builderExitReq != nil {
 				rs = append(rs, *builderExitReq)
+			}
+		}
+		if config.IsBogota(header.Time) {
+			// EIP-8483
+			pqValidatorReq, err := misc.DequeuePQValidatorRegistrationRequests(syscall, state, config.GetPQValidatorRegistrationRequestContract())
+			if err != nil {
+				return nil, err
+			}
+			if pqValidatorReq != nil {
+				rs = append(rs, *pqValidatorReq)
+			}
+
+			// EIP-8483
+			pqBuilderReq, err := misc.DequeuePQBuilderRegistrationRequests(syscall, state, config.GetPQBuilderRegistrationRequestContract())
+			if err != nil {
+				return nil, err
+			}
+			if pqBuilderReq != nil {
+				rs = append(rs, *pqBuilderReq)
 			}
 		}
 		if header.RequestsHash != nil {

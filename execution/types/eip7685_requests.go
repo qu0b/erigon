@@ -27,15 +27,27 @@ const (
 	WithdrawalRequestType        byte = 0x01
 	ConsolidationRequestType     byte = 0x02
 	BuilderDepositRequestType    byte = 0x03
-	BuilderExitRequestType       byte = 0x04
-	DepositRequestDataLen             = 192 // BLSPubKeyLen + WithdrawalCredentialsLen + 8 + BLSSigLen + 8
-	WithdrawalRequestDataLen          = 76  // addr + pubkey + amt
-	ConsolidationRequestDataLen       = 116 // addr + sourcePubkey + targetPubkey
-	BuilderDepositRequestDataLen      = 184
-	BuilderExitRequestDataLen         = 68
+	BuilderExitRequestType                byte = 0x04
+	PQValidatorRegistrationRequestType    byte = 0x05
+	PQBuilderRegistrationRequestType      byte = 0x06
+	DepositRequestDataLen                      = 192 // BLSPubKeyLen + WithdrawalCredentialsLen + 8 + BLSSigLen + 8
+	WithdrawalRequestDataLen                   = 76  // addr + pubkey + amt
+	ConsolidationRequestDataLen                = 116 // addr + sourcePubkey + targetPubkey
+	BuilderDepositRequestDataLen               = 184
+	BuilderExitRequestDataLen                  = 68
+	PQValidatorRegistrationRequestDataLen      = 132 // source_address (20) + validator_pubkey (48) + pq_data (64)
+	PQBuilderRegistrationRequestDataLen        = 100 // source_address (20) + builder_pubkey (48) + pq_data (32)
 )
 
-var KnownRequestTypes = []byte{DepositRequestType, WithdrawalRequestType, ConsolidationRequestType, BuilderDepositRequestType, BuilderExitRequestType}
+var KnownRequestTypes = []byte{
+	DepositRequestType,
+	WithdrawalRequestType,
+	ConsolidationRequestType,
+	BuilderDepositRequestType,
+	BuilderExitRequestType,
+	PQValidatorRegistrationRequestType,
+	PQBuilderRegistrationRequestType,
+}
 
 // FlatRequest carries serialized (flat) request data from any known Request type
 // The RequestData slice can contain collated data for more than one request of the same type

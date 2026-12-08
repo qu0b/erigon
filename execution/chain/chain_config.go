@@ -123,6 +123,10 @@ type Config struct {
 	// (Optional) EIP-8282: The Builder Exit Addresses
 	BuilderExitContract *common.Address `json:"builderExitContractAddress,omitempty"`
 
+	// EIP-8483 PQ registration request contract addresses (optional overrides)
+	PQValidatorRegistrationRequestContract *common.Address `json:"pqValidatorRegistrationRequestContractAddress,omitempty"`
+	PQBuilderRegistrationRequestContract   *common.Address `json:"pqBuilderRegistrationRequestContractAddress,omitempty"`
+
 	DefaultBlockGasLimit *uint64 `json:"defaultBlockGasLimit,omitempty"`
 
 	// Various rules engines
@@ -511,6 +515,10 @@ func (c *Config) SystemContracts(time uint64) map[string]accounts.Address {
 		contracts["BUILDER_DEPOSIT_CONTRACT_ADDRESS"] = c.GetBuilderDepositContract()
 		contracts["BUILDER_EXIT_CONTRACT_ADDRESS"] = c.GetBuilderExitContract()
 	}
+	if c.IsBogota(time) {
+		contracts["PQ_VALIDATOR_REGISTRATION_REQUEST_PREDEPLOY_ADDRESS"] = c.GetPQValidatorRegistrationRequestContract()
+		contracts["PQ_BUILDER_REGISTRATION_REQUEST_PREDEPLOY_ADDRESS"] = c.GetPQBuilderRegistrationRequestContract()
+	}
 	if c.IsCancun(time) {
 		contracts["BEACON_ROOTS_ADDRESS"] = params.BeaconRootsAddress
 	}
@@ -557,6 +565,24 @@ func (c *Config) GetBuilderExitContract() accounts.Address {
 		return accounts.InternAddress(*c.BuilderExitContract)
 	}
 	return params.BuilderExitAddress
+}
+
+// GetPQValidatorRegistrationRequestContract returns the configured EIP-8483 validator PQ registration
+// request contract address, falling back to the default if not set in the chain config.
+func (c *Config) GetPQValidatorRegistrationRequestContract() accounts.Address {
+	if c.PQValidatorRegistrationRequestContract != nil {
+		return accounts.InternAddress(*c.PQValidatorRegistrationRequestContract)
+	}
+	return params.PQValidatorRegistrationAddress
+}
+
+// GetPQBuilderRegistrationRequestContract returns the configured EIP-8483 builder PQ registration
+// request contract address, falling back to the default if not set in the chain config.
+func (c *Config) GetPQBuilderRegistrationRequestContract() accounts.Address {
+	if c.PQBuilderRegistrationRequestContract != nil {
+		return accounts.InternAddress(*c.PQBuilderRegistrationRequestContract)
+	}
+	return params.PQBuilderRegistrationAddress
 }
 
 // CheckCompatible checks whether scheduled fork transitions have been imported

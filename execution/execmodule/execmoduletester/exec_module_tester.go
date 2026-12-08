@@ -553,6 +553,21 @@ func addAmsterdamBuilderContracts(genesis *types.Genesis) {
 		Nonce:   1,
 		Storage: map[common.Hash]common.Hash{slot: sentinel},
 	}
+	if genesis.Config.BogotaTime != nil {
+		preForkExcess := common.HexToHash("0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe")
+		genesis.Alloc[genesis.Config.GetPQValidatorRegistrationRequestContract().Value()] = types.GenesisAccount{
+			Balance: new(big.Int),
+			Code:    misc.PQValidatorRegistrationRequestCode,
+			Nonce:   1,
+			Storage: map[common.Hash]common.Hash{slot: preForkExcess},
+		}
+		genesis.Alloc[genesis.Config.GetPQBuilderRegistrationRequestContract().Value()] = types.GenesisAccount{
+			Balance: new(big.Int),
+			Code:    misc.PQBuilderRegistrationRequestCode,
+			Nonce:   1,
+			Storage: map[common.Hash]common.Hash{slot: preForkExcess},
+		}
+	}
 }
 
 // New creates an ExecModuleTester. When called with no options, it uses

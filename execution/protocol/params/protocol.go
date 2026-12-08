@@ -302,6 +302,18 @@ var BuilderExitAddress = accounts.InternAddress(
 	common.HexToAddress("0x000064D678505AD48F8CCB093BC65613800E8282"),
 )
 
+// EIP-8483 - Validator PQ Registration Request predeploy address
+// Provisional CREATE2 address aligned with sys-asm#60 / execution-specs#4084 / ethereum-genesis-generator#351.
+var PQValidatorRegistrationAddress = accounts.InternAddress(
+	common.HexToAddress("0x0000cb477fCdAFcE22307a89f990BFF8f87795Aa"),
+)
+
+// EIP-8483 - Builder PQ Registration Request predeploy address
+// Provisional CREATE2 address aligned with sys-asm#60 / execution-specs#4084 / ethereum-genesis-generator#351.
+var PQBuilderRegistrationAddress = accounts.InternAddress(
+	common.HexToAddress("0x000018973c6adDcd2AbdDE521F97BC7Bc5F4B9a3"),
+)
+
 // See EIP-7840: Add blob schedule to EL config files
 type BlobConfig struct {
 	BaseFeeUpdateFraction uint64 `json:"baseFeeUpdateFraction"`

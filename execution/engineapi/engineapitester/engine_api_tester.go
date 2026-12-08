@@ -144,6 +144,18 @@ func DefaultEngineApiTesterGenesis() (*types.Genesis, *ecdsa.PrivateKey, error) 
 				Balance: new(big.Int),
 				Nonce:   1,
 			},
+			chainConfig.GetPQValidatorRegistrationRequestContract().Value(): {
+				Code:    misc.PQValidatorRegistrationRequestCode,
+				Storage: map[common.Hash]common.Hash{{}: common.HexToHash("0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe")},
+				Balance: new(big.Int),
+				Nonce:   1,
+			},
+			chainConfig.GetPQBuilderRegistrationRequestContract().Value(): {
+				Code:    misc.PQBuilderRegistrationRequestCode,
+				Storage: map[common.Hash]common.Hash{{}: common.HexToHash("0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe")},
+				Balance: new(big.Int),
+				Nonce:   1,
+			},
 		},
 	}
 	return genesis, coinbasePrivKey, nil

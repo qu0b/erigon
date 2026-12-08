@@ -178,11 +178,11 @@ func (evm *EVM) ExecuteTransactionFrame() (ret []byte, executionLeft uint64, err
 			if precompile {
 				return nil, 0, ErrExecutionReverted
 			}
-			code, err := evm.intraBlockState.ResolveCode(target, false)
+			code, err := evm.intraBlockState.ResolveCode(target, nil)
 			if err != nil {
 				return nil, 0, fmt.Errorf("%w: %w", ErrTransactionStateFailed, err)
 			}
-			if _, delegated := types.ParseDelegation(code.Bytes); code.IsEmpty() || delegated {
+			if _, delegated := types.ParseDelegationForExecution(code.Bytes, true); code.IsEmpty() || delegated {
 				return nil, 0, ErrExecutionReverted
 			}
 			input := proofCallData(frame.Data, ctx.SigningHash())
